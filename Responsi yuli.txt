@@ -1,0 +1,96 @@
+#include <WiFi.h>
+#include "DHT.h"
+
+// =========================
+// Konfigurasi WiFi
+// =========================
+const char* ssid = "GEDUNG B - WPA"; 
+const char* password = "123123123";
+
+// =========================
+// Konfigurasi Sensor
+// =========================
+#define DHTPIN 18
+#define DHTTYPE DHT22
+#define LIGHT_DO_PIN 15
+
+DHT dht(DHTPIN, DHTTYPE);
+
+// =========================
+// Setup
+// =========================
+void setup() {
+  Serial.begin(115200);
+  delay(1500);
+
+  Serial.println("Memulai Sensor...");
+  dht.begin();
+  pinMode(LIGHT_DO_PIN, INPUT);
+
+  // =========================
+  // Koneksi WiFi
+  // =========================
+  Serial.println("\nMenghubungkan ke WiFi...");
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(ssid, password);
+
+  int retry = 0;
+  while (WiFi.status() != WL_CONNECTED && retry < 20) {
+    delay(500);
+    Serial.print(".");
+    retry++;
+  }
+
+  Serial.println();
+
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.println("====================================");
+    Serial.println("WiFi Berhasil Tersambung!");
+    Serial.print("SSID: ");
+    Serial.println(WiFi.SSID());
+    Serial.print("IP Address: ");
+    Serial.println(WiFi.localIP());
+    Serial.print("MAC Address: ");
+    Serial.println(WiFi.macAddress());
+    Serial.println("====================================");
+  } else {
+    Serial.println("Gagal Terhubung ke WiFi!");
+    Serial.println("Coba cek apakah jaringan WPA2-PSK atau WPA-Enterprise");
+  }
+}
+
+// =========================
+// LOOP PROGRAM
+// =========================
+void loop() {
+
+  Serial.println("\n===== DATA SENSOR =====");
+
+  // === Baca DHT22 ===
+  float humidity = dht.readHumidity();
+  float temperature = dht.readTemperature();
+
+  if (isnan(humidity) || isnan(temperature)) {
+    Serial.println("Gagal membaca DHT22!");
+  } else {
+    Serial.print("Suhu: ");
+    Serial.print(temperature);
+    Serial.println(" °C");
+
+    Serial.print("Kelembaban: ");
+    Serial.print(humidity);
+    Serial.println(" %");
+  }
+
+  // === Baca Sensor Api Digital ===
+  int cahaya = digitalRead(LIGHT_DO_PIN);
+
+  Serial.print("Sensor Cahaya (DO): ");
+  if (cahaya == LOW) {
+    Serial.println("Api terdeteksi !!!");
+  } else {
+    Serial.println("Api tidak terdeteksi !!!");
+  }
+
+  delay(2000);
+}
